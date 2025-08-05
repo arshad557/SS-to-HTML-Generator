@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Screenshot-to-HTML Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .dropzone {
+            border: 2px dashed #4b5563;
+            transition: all 0.3s ease;
+        }
+        .dropzone.active {
+            border-color: #3b82f6;
+            background-color: #f0f7ff;
+        }
+        .html-preview {
+            background: #f3f4f6;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .copy-success {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .copy-success.show {
+            opacity: 1;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-12">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Screenshot-to-HTML Generator</h1>
+            <p class="text-lg text-gray-600">Convert your screenshots to clean, semantic HTML code with AI assistance</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden max-w-4xl mx-auto">
+           
+            <div class="p-6 border-b border-gray-200">
+                <div class="grid md:grid-cols-2 gap-8">
+                   
+                    <div>
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Upload Screenshot</h2>
+                        <div class="dropzone rounded-lg p-8 text-center cursor-pointer" id="dropzone">
+                            <img src="https://placehold.co/300x200" alt="Drop screenshot here or click to upload" class="mx-auto mb-4 w-32 h-auto" id="previewImage">
+                            <p class="text-gray-500 mb-4">Drag & drop your screenshot here, or click to browse</p>
+                            <input type="file" id="fileInput" class="hidden" accept="image/*">
+                            <button class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition" id="uploadBtn">Select Image</button>
+                        </div>
+                    </div>
+
+                   
+                    <div>
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Conversion Settings</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-700 mb-2">HTML Structure</label>
+                                <select class="w-full p-2 border border-gray-300 rounded-lg" id="structureType">
+                                    <option value="semantic">Semantic HTML</option>
+                                    <option value="div">Div-based</option>
+                                    <option value="tailwind">Tailwind CSS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 mb-2">Accessibility</label>
+                                <select class="w-full p-2 border border-gray-300 rounded-lg" id="accessibilityLevel">
+                                    <option value="basic">Basic</option>
+                                    <option value="enhanced">Enhanced (ARIA)</option>
+                                    <option value="strict">Strict Compliance</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 mb-2">Responsive</label>
+                                <select class="w-full p-2 border border-gray-300 rounded-lg" id="responsiveType">
+                                    <option value="mobile-first">Mobile-First</option>
+                                    <option value="desktop-first">Desktop-First</option>
+                                    <option value="fluid">Fluid Layout</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+          
+            <div class="p-4 bg-gray-50 flex justify-between">
+                <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition" id="resetBtn">Reset</button>
+                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center" id="generateBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    Generate HTML
+                </button>
+            </div>
+        </div>
+
+    
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden max-w-4xl mx-auto mt-8 hidden" id="resultsSection">
+          
+            <div class="border-b border-gray-200">
+                <div class="flex">
+                    <button class="tab-btn px-6 py-4 font-medium text-gray-600 hover:text-blue-600 transition" data-tab="html">HTML</button>
+                    <button class="tab-btn px-6 py-4 font-medium text-gray-600 hover:text-blue-600 transition" data-tab="preview">Preview</button>
+                    <button class="tab-btn px-6 py-4 font-medium text-gray-600 hover:text-blue-600 transition" data-tab="analysis">Analysis</button>
+                </div>
+            </div>
+
+          
+            <div class="p-6">
+               
+                <div class="tab-content active" id="html-tab">
+                    <div class="flex justify-between mb-4">
+                        <h3 class="text-xl font-semibold text-gray-800">Generated HTML Code</h3>
+                        <button class="copy-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition flex items-center">
+                            <span class="copy-success mr-2">Copied!</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h4a2 2 0 002-2M8 5a2 2 0 012-2h4a2 2 0 012 2m0 0h2a2 2 0 012 2v6m-6 4l2 2 4-4" />
+                            </svg>
+                        </button>
+                    </div>
+                    <pre class="html-preview p-4 rounded-lg overflow-auto max-h-96"><code id="htmlOutput"></code></pre>
+                </div>
+
+                
+                <div class="tab-content" id="preview-tab">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">HTML Preview</h3>
+                    <div class="border border-gray-200 rounded-lg p-4" id="livePreview">
+                        <p class="text-gray-500 text-center">Your HTML preview will appear here</p>
+                    </div>
+                </div>
+
+                
+                <div class="tab-content" id="analysis-tab">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Accessibility & SEO Analysis</h3>
+                    <div class="space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-blue-800 mb-2">Accessibility Score: <span id="a11yScore">90</span>/100</h4>
+                            <ul class="list-disc pl-5 text-blue-700">
+                                <li>All images have alt text</li>
+                                <li>Proper heading hierarchy</li>
+                                <li>Sufficient color contrast</li>
+                            </ul>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-green-800 mb-2">SEO Suggestions</h4>
+                            <ul class="list-disc pl-5 text-green-700">
+                                <li>Consider adding meta description</li>
+                                <li>Add structured data where applicable</li>
+                                <li>Optimize image file names</li>
+                            </ul>
+                        </div>
+                        <div class="bg-yellow-50 p-4 rounded-lg">
+                            <h4 class="font-medium text-yellow-800 mb-2">Performance Recommendations</h4>
+                            <ul class="list-disc pl-5 text-yellow-700">
+                                <li>Compress images for web</li>
+                                <li>Consider lazy loading off-screen images</li>
+                                <li>Minify CSS and JavaScript</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+       
+        <div class="text-center mt-12 text-gray-500">
+            <p>Screenshot-to-HTML Generator | Uses AI to analyze images and generate semantic HTML</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const previewImage = document.getElementById('previewImage');
+            const generateBtn = document.getElementById('generateBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const htmlOutput = document.getElementById('htmlOutput');
+            const livePreview = document.getElementById('livePreview');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const copyBtns = document.querySelectorAll('.copy-btn');
+            const copySuccessMessages = document.querySelectorAll('.copy-success');
+
+           
+            const exampleHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generated Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        header {
+            background-color: #3b82f6;
+            color: white;
+            padding: 1rem;
+        }
+        nav ul {
+            display: flex;
+            list-style: none;
+            padding: 0;
+        }
+        nav li {
+            margin-right: 1rem;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+        }
+        .hero {
+            background-image: url('hero-placeholder.jpg');
+            background-size: cover;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <ul>
+                <li><a href="#">Home</a></li>
+                <li><a href="#">About</a></li>
+                <li><a href="#">Services</a></li>
+                <li><a href="#">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <section class="hero">
+        <div>
+            <h1>Welcome to Our Website</h1>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+            <button>Learn More</button>
+        </div>
+    </section>
+    
+    <main class="container">
+        <section>
+            <h2>About Us</h2>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit...</p>
+        </section>
+        
+        <section>
+            <h2>Our Services</h2>
+            <div class="services">
+                <article>
+                    <h3>Service 1</h3>
+                    <p>Description of service...</p>
+                </article>
+                <article>
+                    <h3>Service 2</h3>
+                    <p>Description of service...</p>
+                </article>
+            </div>
+        </section>
+    </main>
+    
+    <footer>
+        <p>&copy; 2023 Our Company. All rights reserved.</p>
+    </footer>
+</body>
+</html>`;
+
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                dropzone.classList.add('active');
+            }
+
+            function unhighlight() {
+                dropzone.classList.remove('active');
+            }
+
+            dropzone.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles(files);
+            }
+
+          
+            uploadBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function() {
+                if (this.files.length) {
+                    handleFiles(this.files);
+                }
+            });
+
+            function handleFiles(files) {
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.type.match('image.*')) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            previewImage.src = e.target.result;
+                            previewImage.classList.remove('w-32');
+                            previewImage.classList.add('w-auto', 'h-48', 'object-contain');
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        alert('Please select an image file.');
+                    }
+                }
+            }
+
+            
+            generateBtn.addEventListener('click', function() {
+                
+                
+                htmlOutput.textContent = exampleHTML;
+                livePreview.innerHTML = exampleHTML;
+                resultsSection.classList.remove('hidden');
+                
+                
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            
+            resetBtn.addEventListener('click', function() {
+                previewImage.src = 'https://placehold.co/300x200';
+                previewImage.classList.add('w-32');
+                previewImage.classList.remove('w-auto', 'h-48', 'object-contain');
+                resultsSection.classList.add('hidden');
+                
+                
+                document.getElementById('structureType').value = 'semantic';
+                document.getElementById('accessibilityLevel').value = 'basic';
+                document.getElementById('responsiveType').value = 'mobile-first';
+            });
+
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    
+                    tabBtns.forEach(tb => tb.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600'));
+                    tabContents.forEach(tc => tc.classList.remove('active'));
+                    
+                    
+                    this.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+
+            
+            copyBtns.forEach((btn, index) => {
+                btn.addEventListener('click', function() {
+                    const textToCopy = htmlOutput.textContent;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copySuccessMessages[index].classList.add('show');
+                        setTimeout(() => {
+                            copySuccessMessages[index].classList.remove('show');
+                        }, 2000);
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
